@@ -19,7 +19,7 @@ A comprehensive full-stack application for managing satellites, missions, teleme
 ## Tech Stack
 
 - **Backend**: Node.js with Express.js
-- **Frontend**: HTML5, CSS3, JavaScript (Vanilla)
+- **Frontend**: React.js 18, Tailwind CSS, Vite
 - **Database**: MySQL 8.0 CE
 - **Authentication**: JWT (JSON Web Tokens)
 
