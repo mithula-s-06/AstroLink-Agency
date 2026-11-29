@@ -11,7 +11,7 @@ router.get('/', authMiddleware, async (req, res) => {
         const connection = await pool.getConnection();
 
         const [missions] = await connection.query(`
-            SELECT m.*, o.org_name, m.image_url
+            SELECT m.*, o.org_name
             FROM missions m
             LEFT JOIN organizations o ON m.org_id = o.org_id
             ORDER BY m.created_at DESC
@@ -69,7 +69,7 @@ router.get('/:missionId', authMiddleware, async (req, res) => {
 
         // Get ground stations
         const [groundStations] = await connection.query(`
-            SELECT gs.*, gs.image_url
+            SELECT gs.*
             FROM ground_stations gs
             WHERE gs.mission_id = ?
         `, [missionId]);

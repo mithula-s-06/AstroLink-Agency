@@ -16,13 +16,13 @@ if (loginForm) {
                 body: JSON.stringify({ username, password })
             });
             
+            const data = await response.json().catch(() => ({}));
+
             if (!response.ok) {
-                const error = await response.json();
-                showError(error.message || 'Login failed');
+                const errorMsg = data.message || (data.errors && data.errors.map(err => err.msg).join(', ')) || 'Login failed';
+                showToast(errorMsg, 'error');
                 return;
             }
-            
-            const data = await response.json();
             
             // Store user with token
             localStorage.setItem('user', JSON.stringify({
@@ -32,7 +32,11 @@ if (loginForm) {
             
             window.location.href = 'dashboard.html';
         } catch (error) {
-            showError('Login error: ' + error.message);
+            if (error.message.includes('fetch') || error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {
+                showToast('Cannot connect to backend server. Please verify Node.js server is running on port 5000.', 'error');
+            } else {
+                showToast('Login error: ' + error.message, 'error');
+            }
         }
     });
 }
@@ -77,7 +81,7 @@ if (signupForm) {
             showFieldError('signupPassword', 'Password must be at least 8 characters');
             hasError = true;
         } else if (!hasValidPassword(password)) {
-            showFieldError('signupPassword', 'Password must include uppercase, lowercase, number, and special character (@$!%*?&)');
+            showFieldError('signupPassword', 'Password must include uppercase, lowercase, number, and special character');
             hasError = true;
         }
         
@@ -95,7 +99,7 @@ if (signupForm) {
         }
         
         if (!agreeTerms) {
-            showError('You must agree to the Terms & Conditions');
+            showToast('You must agree to the Terms & Conditions', 'error');
             hasError = true;
         }
         
@@ -110,21 +114,27 @@ if (signupForm) {
                 body: JSON.stringify({ full_name, username, email, password, confirm_password: confirmPassword, role })
             });
             
+            const data = await response.json().catch(() => ({}));
+
             if (!response.ok) {
-                const error = await response.json();
-                showError(error.message || 'Signup failed');
+                const errorMsg = data.message || (data.errors && data.errors.map(err => err.msg).join(', ')) || 'Signup failed';
+                showToast(errorMsg, 'error');
                 return;
             }
             
-            showError('Account created successfully! Please log in.');
+            showToast('Account created successfully! Redirecting to login...', 'success');
             // Clear form and redirect to login
             signupForm.reset();
             clearAllErrors();
             setTimeout(() => {
-                window.location.href = 'login.html';
-            }, 2000);
+                window.location.href = 'login-new.html';
+            }, 1500);
         } catch (error) {
-            showError('Signup error: ' + error.message);
+            if (error.message.includes('fetch') || error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {
+                showToast('Cannot connect to backend server. Please verify Node.js server is running on port 5000.', 'error');
+            } else {
+                showToast('Signup error: ' + error.message, 'error');
+            }
         }
     });
 }
@@ -138,7 +148,7 @@ function hasValidPassword(password) {
     const hasUppercase = /[A-Z]/.test(password);
     const hasLowercase = /[a-z]/.test(password);
     const hasNumber = /[0-9]/.test(password);
-    const hasSpecialChar = /[@$!%*?&]/.test(password);
+    const hasSpecialChar = /[^A-Za-z0-9]/.test(password);
     return hasUppercase && hasLowercase && hasNumber && hasSpecialChar;
 }
 
@@ -167,15 +177,23 @@ function clearAllErrors() {
     });
 }
 
-function showError(message) {
+function showToast(message, type = 'error') {
+    // Remove existing toast if present
+    const existing = document.querySelector('.toast');
+    if (existing) existing.remove();
+
     const toast = document.createElement('div');
-    toast.className = 'toast show error';
+    toast.className = `toast show ${type}`;
     toast.textContent = message;
     document.body.appendChild(toast);
     
     setTimeout(() => {
         toast.remove();
-    }, 3000);
+    }, 4000);
+}
+
+function showError(message) {
+    showToast(message, 'error');
 }
 
 // Check if already logged in

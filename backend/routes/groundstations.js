@@ -15,7 +15,7 @@ router.get('/', authMiddleware, async (req, res) => {
             FROM ground_stations gs
             LEFT JOIN missions m ON gs.mission_id = m.mission_id
             LEFT JOIN satellites s ON gs.mission_id = s.mission_id
-            GROUP BY gs.station_id
+            GROUP BY gs.station_id, m.mission_name
             ORDER BY gs.created_at DESC
         `);
 

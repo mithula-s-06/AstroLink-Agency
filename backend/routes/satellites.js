@@ -15,7 +15,7 @@ router.get('/', authMiddleware, async (req, res) => {
             FROM satellites s
             LEFT JOIN missions m ON s.mission_id = m.mission_id
             LEFT JOIN payloads p ON s.satellite_id = p.satellite_id
-            GROUP BY s.satellite_id
+            GROUP BY s.satellite_id, m.mission_name
             ORDER BY s.created_at DESC
         `);
 
@@ -113,7 +113,7 @@ router.get('/mission/:missionId/low-battery', authMiddleware, async (req, res) =
             LEFT JOIN missions m ON s.mission_id = m.mission_id
             LEFT JOIN anomalies a ON s.satellite_id = a.satellite_id
             WHERE s.mission_id = ? AND s.current_battery_percentage < 20
-            GROUP BY s.satellite_id
+            GROUP BY s.satellite_id, m.mission_name
             ORDER BY s.current_battery_percentage ASC
         `, [missionId]);
 

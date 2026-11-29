@@ -2,7 +2,8 @@ const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
 const path = require('path');
-require('dotenv').config();
+const fs = require('fs');
+require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 const initializeOrganizations = require('./init-orgs');
 const authRoutes = require('./routes/auth');
@@ -34,9 +35,16 @@ app.get('/favicon.ico', (req, res) => {
     res.status(204).send();
 });
 
-// Serve static files
-app.use(express.static(path.join(__dirname, '../frontend')));
+// Serve uploaded files
 app.use('/uploads', express.static(path.join(__dirname, '../frontend/uploads')));
+
+// Serve static frontend assets
+const distPath = path.join(__dirname, '../frontend/dist');
+if (fs.existsSync(distPath)) {
+    app.use(express.static(distPath));
+} else {
+    app.use(express.static(path.join(__dirname, '../frontend')));
+}
 
 // API Routes
 app.use('/api/auth', authRoutes);
@@ -59,7 +67,17 @@ app.get('/api/health', (req, res) => {
     });
 });
 
-// 404 handler
+// SPA fallback for React router / HTML5 history
+if (fs.existsSync(distPath)) {
+    app.get('*', (req, res, next) => {
+        if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) {
+            return next();
+        }
+        res.sendFile(path.join(distPath, 'index.html'));
+    });
+}
+
+// 404 handler for API routes
 app.use((req, res) => {
     res.status(404).json({
         success: false,

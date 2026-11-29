@@ -8,8 +8,12 @@ const router = express.Router();
 
 // Password validation rules
 const validatePassword = (password) => {
-    const regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
-    return regex.test(password);
+    if (!password || password.length < 8) return false;
+    const hasUpper = /[A-Z]/.test(password);
+    const hasLower = /[a-z]/.test(password);
+    const hasDigit = /\d/.test(password);
+    const hasSpecial = /[^A-Za-z0-9]/.test(password);
+    return hasUpper && hasLower && hasDigit && hasSpecial;
 };
 
 // Email validation
@@ -36,6 +40,7 @@ router.post('/signup', [
         if (!errors.isEmpty()) {
             return res.status(400).json({
                 success: false,
+                message: errors.array().map(e => e.msg).join(', '),
                 errors: errors.array()
             });
         }
@@ -95,6 +100,7 @@ router.post('/login', [
         if (!errors.isEmpty()) {
             return res.status(400).json({
                 success: false,
+                message: errors.array().map(e => e.msg).join(', '),
                 errors: errors.array()
             });
         }
