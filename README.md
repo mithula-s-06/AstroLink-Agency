@@ -288,10 +288,4 @@ The application is fully responsive:
 
 This project is created for educational purposes.
 
-## Support
-
-For issues or questions, contact: info@astrolink-agency.com
-
----
-
 **AstroLink Agency - Managing Space Operations with Precision**
