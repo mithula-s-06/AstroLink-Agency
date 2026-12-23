@@ -177,7 +177,7 @@ export default function SatellitesView({ satellites, missions, onRefresh, onView
                 <span className="text-xs text-slate-400">NORAD: {sat.norad_id || 'N/A'}</span>
                 <div className="flex items-center gap-1.5">
                   <button
-                    onClick={() => onViewDetails(sat.satellite_id)}
+                    onClick={() => onViewDetails(sat)}
                     className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition"
                   >
                     Details

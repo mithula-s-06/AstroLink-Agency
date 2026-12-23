@@ -169,7 +169,7 @@ export default function MissionsView({ missions, organizations, onRefresh, onVie
                   <span className="text-xs text-slate-400">Launched: {launchDate}</span>
                   <div className="flex items-center gap-1.5">
                     <button
-                      onClick={() => onViewDetails(mission.mission_id)}
+                      onClick={() => onViewDetails(mission)}
                       className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition"
                     >
                       View
