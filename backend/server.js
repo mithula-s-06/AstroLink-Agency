@@ -38,12 +38,10 @@ app.get('/favicon.ico', (req, res) => {
 // Serve uploaded files
 app.use('/uploads', express.static(path.join(__dirname, '../frontend/uploads')));
 
-// Serve static frontend assets
+// Serve built React frontend assets
 const distPath = path.join(__dirname, '../frontend/dist');
 if (fs.existsSync(distPath)) {
     app.use(express.static(distPath));
-} else {
-    app.use(express.static(path.join(__dirname, '../frontend')));
 }
 
 // API Routes
@@ -67,15 +65,16 @@ app.get('/api/health', (req, res) => {
     });
 });
 
-// SPA fallback for React router / HTML5 history
-if (fs.existsSync(distPath)) {
-    app.get('*', (req, res, next) => {
-        if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) {
-            return next();
-        }
-        res.sendFile(path.join(distPath, 'index.html'));
-    });
-}
+// SPA fallback for React frontend
+app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) {
+        return next();
+    }
+    if (fs.existsSync(distPath)) {
+        return res.sendFile(path.join(distPath, 'index.html'));
+    }
+    return res.status(503).send('Frontend build not found. Run "npm --prefix frontend run build" first.');
+});
 
 // 404 handler for API routes
 app.use((req, res) => {

@@ -191,7 +191,7 @@ export default function GroundStationsView({ groundStations, missions, onRefresh
                     {isAdmin && (
                       <div className="flex items-center space-x-1.5">
                         <button
-                          onClick={() => onOpenImageModal('groundstation', stationId)}
+                          onClick={() => onOpenImageModal('groundstations', stationId)}
                           className="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 text-xs font-medium rounded transition-colors"
                         >
                           📷 Image

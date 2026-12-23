@@ -43,14 +43,18 @@ astrolink-agency/
 │   ├── .env                     # Environment variables
 │   └── server.js                # Express server
 ├── frontend/
-│   ├── index.html               # Main HTML file
-│   ├── css/
-│   │   ├── style.css            # Main styles
-│   │   └── responsive.css       # Responsive design
-│   └── js/
-│       ├── app.js               # Main app logic
-│       ├── auth.js              # Authentication logic
-│       └── dashboard.js         # Dashboard functionality
+│   ├── index.html               # Vite entry point
+│   ├── package.json             # React, Tailwind CSS, Vite config
+│   ├── tailwind.config.js       # Tailwind CSS theme configuration
+│   ├── vite.config.js           # Vite dev server & API proxy config
+│   ├── uploads/                 # Uploaded mission/satellite/station images
+│   └── src/
+│       ├── main.jsx             # React root mount
+│       ├── App.jsx              # Main application container
+│       ├── index.css            # Tailwind directives & base styles
+│       ├── services/api.js      # Centralized REST API client
+│       ├── context/             # Auth & Toast React contexts
+│       └── components/          # Auth, layout, views, detail & image modals
 └── README.md                    # This file
 ```
 
@@ -130,16 +134,23 @@ npm run dev
 
 The server will run on `http://localhost:5000`
 
-### Step 3: Frontend Setup
+### Step 3: Frontend Setup (React + Tailwind CSS + Vite)
 
-1. Open `frontend/index.html` in a web browser
-2. Or serve the frontend using a simple HTTP server:
+1. Navigate to the frontend directory and install dependencies:
 ```bash
 cd frontend
-python -m http.server 8000
+npm install
 ```
 
-Then open `http://localhost:8000` in your browser.
+2. Run the Vite dev server (proxies `/api` and `/uploads` to `http://localhost:5000`):
+```bash
+npm run dev
+```
+
+3. Or build for production so the Node.js/Express backend serves `frontend/dist` directly on `http://localhost:5000`:
+```bash
+npm run build
+```
 
 ## Usage
 
