@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { useConfirm } from '../../context/ConfirmContext';
 import { createTelemetry, updateTelemetry, deleteTelemetry } from '../../services/api';
 
 export default function TelemetryView({ telemetry, satellites, onRefresh, onViewDetails }) {
   const { isAdmin } = useAuth();
   const { showToast } = useToast();
+  const { confirm } = useConfirm();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTelem, setEditingTelem] = useState(null);
@@ -33,7 +35,15 @@ export default function TelemetryView({ telemetry, satellites, onRefresh, onView
     setIsModalOpen(true);
   };
 
-  const handleOpenEdit = (telem) => {
+  const handleOpenEdit = async (telem) => {
+    const confirmed = await confirm({
+      title: 'Confirm Edit Telemetry',
+      message: `Are you sure you want to edit telemetry packet #${telem.telemetry_id} for Satellite #${telem.satellite_id}?`,
+      confirmText: 'Edit Telemetry',
+      variant: 'primary',
+    });
+    if (!confirmed) return;
+
     setEditingTelem(telem);
     setFormData({
       satellite_id: telem.satellite_id || '',
@@ -48,7 +58,13 @@ export default function TelemetryView({ telemetry, satellites, onRefresh, onView
   };
 
   const handleDelete = async (id, satId) => {
-    if (!window.confirm(`Are you sure you want to delete telemetry stream #${id} for Satellite #${satId}?`)) return;
+    const confirmed = await confirm({
+      title: 'Confirm Delete Telemetry',
+      message: `Are you sure you want to delete telemetry stream #${id} for Satellite #${satId}? This action cannot be undone.`,
+      confirmText: 'Delete',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
     try {
       await deleteTelemetry(id);
       showToast('Telemetry data deleted successfully', 'success');
@@ -60,6 +76,15 @@ export default function TelemetryView({ telemetry, satellites, onRefresh, onView
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const confirmed = await confirm({
+      title: editingTelem ? 'Confirm Save Changes' : 'Confirm Save Telemetry',
+      message: editingTelem
+        ? `Are you sure you want to save changes to telemetry packet #${editingTelem.telemetry_id}?`
+        : `Are you sure you want to save this new telemetry packet for Satellite #${formData.satellite_id}?`,
+      confirmText: editingTelem ? 'Save Changes' : 'Save Telemetry',
+      variant: 'success',
+    });
+    if (!confirmed) return;
     try {
       if (editingTelem) {
         const payload = { ...formData };

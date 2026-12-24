@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { quickSaveImageUrl, uploadImageFile } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
+import { useConfirm } from '../../context/ConfirmContext';
 
 export default function ImageModal({ isOpen, onClose, entityType, entityId, onImageUpdated }) {
   const [imageUrl, setImageUrl] = useState('');
@@ -8,6 +9,7 @@ export default function ImageModal({ isOpen, onClose, entityType, entityId, onIm
   const [preview, setPreview] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { showToast } = useToast();
+  const { confirm } = useConfirm();
 
   if (!isOpen) return null;
 
@@ -30,6 +32,14 @@ export default function ImageModal({ isOpen, onClose, entityType, entityId, onIm
       showToast('Please provide an image file or URL', 'error');
       return;
     }
+
+    const confirmed = await confirm({
+      title: 'Confirm Save Image',
+      message: 'Are you sure you want to save this image?',
+      confirmText: 'Save Image',
+      variant: 'success',
+    });
+    if (!confirmed) return;
 
     setIsSubmitting(true);
     try {

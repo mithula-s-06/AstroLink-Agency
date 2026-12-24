@@ -1,14 +1,19 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useRef } from 'react';
 
 const ToastContext = createContext(null);
 
 export function ToastProvider({ children }) {
   const [toast, setToast] = useState(null);
+  const timerRef = useRef(null);
 
   const showToast = useCallback((message, type = 'info') => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+    }
     setToast({ message, type, id: Date.now() });
-    setTimeout(() => {
+    timerRef.current = setTimeout(() => {
       setToast(null);
+      timerRef.current = null;
     }, 4000);
   }, []);
 

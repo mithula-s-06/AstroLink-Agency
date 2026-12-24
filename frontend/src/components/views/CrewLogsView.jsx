@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { useConfirm } from '../../context/ConfirmContext';
 import { createCrewLog, updateCrewLog, deleteCrewLog } from '../../services/api';
 
 export default function CrewLogsView({ crewLogs, missions, satellites, onRefresh, onViewDetails }) {
   const { isAdmin } = useAuth();
   const { showToast } = useToast();
+  const { confirm } = useConfirm();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingLog, setEditingLog] = useState(null);
@@ -37,7 +39,15 @@ export default function CrewLogsView({ crewLogs, missions, satellites, onRefresh
     setIsModalOpen(true);
   };
 
-  const handleOpenEdit = (log) => {
+  const handleOpenEdit = async (log) => {
+    const confirmed = await confirm({
+      title: 'Confirm Edit Crew Log',
+      message: `Are you sure you want to edit log #${log.log_id} by "${log.crew_member_name}"?`,
+      confirmText: 'Edit Log',
+      variant: 'primary',
+    });
+    if (!confirmed) return;
+
     setEditingLog(log);
     setFormData({
       mission_id: log.mission_id || missions[0]?.mission_id || '',
@@ -54,7 +64,13 @@ export default function CrewLogsView({ crewLogs, missions, satellites, onRefresh
   };
 
   const handleDelete = async (id, name) => {
-    if (!window.confirm(`Are you sure you want to delete log #${id} by "${name}"?`)) return;
+    const confirmed = await confirm({
+      title: 'Confirm Delete Crew Log',
+      message: `Are you sure you want to delete log #${id} by "${name}"? This action cannot be undone.`,
+      confirmText: 'Delete',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
     try {
       await deleteCrewLog(id);
       showToast('Crew log deleted successfully', 'success');
@@ -66,6 +82,15 @@ export default function CrewLogsView({ crewLogs, missions, satellites, onRefresh
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const confirmed = await confirm({
+      title: editingLog ? 'Confirm Save Changes' : 'Confirm Save Crew Log',
+      message: editingLog
+        ? `Are you sure you want to save changes to log entry for "${formData.crew_member_name}"?`
+        : `Are you sure you want to save this new crew log for "${formData.crew_member_name}"?`,
+      confirmText: editingLog ? 'Save Changes' : 'Save Log',
+      variant: 'success',
+    });
+    if (!confirmed) return;
     try {
       if (editingLog) {
         await updateCrewLog(editingLog.log_id, formData);

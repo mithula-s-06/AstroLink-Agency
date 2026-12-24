@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { useConfirm } from '../../context/ConfirmContext';
 import { createAnomaly, updateAnomaly, deleteAnomaly } from '../../services/api';
 
 export default function AnomaliesView({ anomalies, missions, satellites, onRefresh, onViewDetails }) {
   const { isAdmin } = useAuth();
   const { showToast } = useToast();
+  const { confirm } = useConfirm();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingAnomaly, setEditingAnomaly] = useState(null);
@@ -31,7 +33,15 @@ export default function AnomaliesView({ anomalies, missions, satellites, onRefre
     setIsModalOpen(true);
   };
 
-  const handleOpenEdit = (anomaly) => {
+  const handleOpenEdit = async (anomaly) => {
+    const confirmed = await confirm({
+      title: 'Confirm Edit Anomaly',
+      message: `Are you sure you want to edit anomaly #${anomaly.anomaly_id} (${anomaly.anomaly_type})?`,
+      confirmText: 'Edit Anomaly',
+      variant: 'primary',
+    });
+    if (!confirmed) return;
+
     setEditingAnomaly(anomaly);
     setFormData({
       anomaly_type: anomaly.anomaly_type || '',
@@ -45,7 +55,13 @@ export default function AnomaliesView({ anomalies, missions, satellites, onRefre
   };
 
   const handleDelete = async (id, type) => {
-    if (!window.confirm(`Are you sure you want to delete anomaly #${id} (${type})?`)) return;
+    const confirmed = await confirm({
+      title: 'Confirm Delete Anomaly',
+      message: `Are you sure you want to delete anomaly #${id} (${type})? This action cannot be undone.`,
+      confirmText: 'Delete',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
     try {
       await deleteAnomaly(id);
       showToast('Anomaly deleted successfully', 'success');
@@ -57,6 +73,15 @@ export default function AnomaliesView({ anomalies, missions, satellites, onRefre
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const confirmed = await confirm({
+      title: editingAnomaly ? 'Confirm Save Changes' : 'Confirm Save Anomaly',
+      message: editingAnomaly
+        ? `Are you sure you want to save changes to anomaly "${formData.anomaly_type}"?`
+        : `Are you sure you want to save new anomaly "${formData.anomaly_type}"?`,
+      confirmText: editingAnomaly ? 'Save Changes' : 'Save Anomaly',
+      variant: 'success',
+    });
+    if (!confirmed) return;
     try {
       if (editingAnomaly) {
         await updateAnomaly(editingAnomaly.anomaly_id, formData);

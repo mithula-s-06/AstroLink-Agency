@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { useConfirm } from '../../context/ConfirmContext';
 import { createGroundStation, updateGroundStation, deleteGroundStation } from '../../services/api';
 
 export default function GroundStationsView({ groundStations, missions, onRefresh, onViewDetails, onOpenImageModal }) {
   const { isAdmin } = useAuth();
   const { showToast } = useToast();
+  const { confirm } = useConfirm();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingStation, setEditingStation] = useState(null);
@@ -37,7 +39,15 @@ export default function GroundStationsView({ groundStations, missions, onRefresh
     setIsModalOpen(true);
   };
 
-  const handleOpenEdit = (station) => {
+  const handleOpenEdit = async (station) => {
+    const confirmed = await confirm({
+      title: 'Confirm Edit Ground Station',
+      message: `Are you sure you want to edit ground station "${station.station_name}"?`,
+      confirmText: 'Edit Station',
+      variant: 'primary',
+    });
+    if (!confirmed) return;
+
     setEditingStation(station);
     setFormData({
       station_name: station.station_name || '',
@@ -54,7 +64,13 @@ export default function GroundStationsView({ groundStations, missions, onRefresh
   };
 
   const handleDelete = async (id, name) => {
-    if (!window.confirm(`Are you sure you want to delete ground station "${name}"?`)) return;
+    const confirmed = await confirm({
+      title: 'Confirm Delete Ground Station',
+      message: `Are you sure you want to delete ground station "${name}"? This action cannot be undone.`,
+      confirmText: 'Delete',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
     try {
       await deleteGroundStation(id);
       showToast('Ground station deleted successfully', 'success');
@@ -66,6 +82,15 @@ export default function GroundStationsView({ groundStations, missions, onRefresh
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const confirmed = await confirm({
+      title: editingStation ? 'Confirm Save Changes' : 'Confirm Save Ground Station',
+      message: editingStation
+        ? `Are you sure you want to save changes to ground station "${formData.station_name}"?`
+        : `Are you sure you want to save new ground station "${formData.station_name}"?`,
+      confirmText: editingStation ? 'Save Changes' : 'Save Station',
+      variant: 'success',
+    });
+    if (!confirmed) return;
     try {
       const stationId = editingStation?.station_id || editingStation?.ground_station_id;
       if (editingStation) {

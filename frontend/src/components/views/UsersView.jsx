@@ -1,17 +1,27 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { useConfirm } from '../../context/ConfirmContext';
 import { updateUserRole, deleteUser } from '../../services/api';
 
 export default function UsersView({ users, onRefresh }) {
   const { isAdmin, user: currentUser } = useAuth();
   const { showToast } = useToast();
+  const { confirm } = useConfirm();
 
   const [selectedUser, setSelectedUser] = useState(null);
   const [newRole, setNewRole] = useState('user');
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const handleOpenEditRole = (user) => {
+  const handleOpenEditRole = async (user) => {
+    const confirmed = await confirm({
+      title: 'Confirm Edit User Role',
+      message: `Are you sure you want to edit the role for "${user.full_name || user.email}"?`,
+      confirmText: 'Edit Role',
+      variant: 'primary',
+    });
+    if (!confirmed) return;
+
     setSelectedUser(user);
     setNewRole(user.role || 'user');
     setIsModalOpen(true);
@@ -19,6 +29,13 @@ export default function UsersView({ users, onRefresh }) {
 
   const handleSaveRole = async () => {
     if (!selectedUser) return;
+    const confirmed = await confirm({
+      title: 'Confirm Save Role',
+      message: `Are you sure you want to save role "${newRole}" for "${selectedUser.full_name || selectedUser.email}"?`,
+      confirmText: 'Save Role',
+      variant: 'success',
+    });
+    if (!confirmed) return;
     try {
       await updateUserRole(selectedUser.user_id, newRole);
       showToast('User role updated successfully', 'success');
@@ -34,9 +51,13 @@ export default function UsersView({ users, onRefresh }) {
       showToast('You cannot delete your own account while logged in', 'error');
       return;
     }
-    if (!window.confirm(`Are you sure you want to delete user "${user.full_name || user.email}"? This action cannot be undone.`)) {
-      return;
-    }
+    const confirmed = await confirm({
+      title: 'Confirm Delete User',
+      message: `Are you sure you want to delete user "${user.full_name || user.email}"? This action cannot be undone.`,
+      confirmText: 'Delete',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
     try {
       await deleteUser(user.user_id);
       showToast('User deleted successfully', 'success');

@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { useConfirm } from '../../context/ConfirmContext';
 import { createMission, updateMission, deleteMission } from '../../services/api';
 
 export default function MissionsView({ missions, organizations, onRefresh, onViewDetails, onOpenImageModal }) {
   const { isAdmin } = useAuth();
   const { showToast } = useToast();
+  const { confirm } = useConfirm();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingMission, setEditingMission] = useState(null);
@@ -35,7 +37,15 @@ export default function MissionsView({ missions, organizations, onRefresh, onVie
     setIsModalOpen(true);
   };
 
-  const handleOpenEdit = (mission) => {
+  const handleOpenEdit = async (mission) => {
+    const confirmed = await confirm({
+      title: 'Confirm Edit Mission',
+      message: `Are you sure you want to edit mission "${mission.mission_name}"?`,
+      confirmText: 'Edit Mission',
+      variant: 'primary',
+    });
+    if (!confirmed) return;
+
     setEditingMission(mission);
     setFormData({
       mission_name: mission.mission_name || '',
@@ -51,7 +61,13 @@ export default function MissionsView({ missions, organizations, onRefresh, onVie
   };
 
   const handleDelete = async (id, name) => {
-    if (!window.confirm(`Are you sure you want to delete mission "${name}"?`)) return;
+    const confirmed = await confirm({
+      title: 'Confirm Delete Mission',
+      message: `Are you sure you want to delete mission "${name}"? This action cannot be undone.`,
+      confirmText: 'Delete',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
     try {
       await deleteMission(id);
       showToast('Mission deleted successfully', 'success');
@@ -63,6 +79,15 @@ export default function MissionsView({ missions, organizations, onRefresh, onVie
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const confirmed = await confirm({
+      title: editingMission ? 'Confirm Save Changes' : 'Confirm Save Mission',
+      message: editingMission
+        ? `Are you sure you want to save changes to mission "${formData.mission_name}"?`
+        : `Are you sure you want to save new mission "${formData.mission_name}"?`,
+      confirmText: editingMission ? 'Save Changes' : 'Save Mission',
+      variant: 'success',
+    });
+    if (!confirmed) return;
     try {
       if (editingMission) {
         await updateMission(editingMission.mission_id, formData);

@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { useConfirm } from '../../context/ConfirmContext';
 import { createSatellite, updateSatellite, deleteSatellite } from '../../services/api';
 
 export default function SatellitesView({ satellites, missions, onRefresh, onViewDetails, onOpenImageModal }) {
   const { isAdmin } = useAuth();
   const { showToast } = useToast();
+  const { confirm } = useConfirm();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingSat, setEditingSat] = useState(null);
@@ -37,7 +39,15 @@ export default function SatellitesView({ satellites, missions, onRefresh, onView
     setIsModalOpen(true);
   };
 
-  const handleOpenEdit = (sat) => {
+  const handleOpenEdit = async (sat) => {
+    const confirmed = await confirm({
+      title: 'Confirm Edit Satellite',
+      message: `Are you sure you want to edit satellite "${sat.satellite_name}"?`,
+      confirmText: 'Edit Satellite',
+      variant: 'primary',
+    });
+    if (!confirmed) return;
+
     setEditingSat(sat);
     setFormData({
       satellite_name: sat.satellite_name || '',
@@ -54,7 +64,13 @@ export default function SatellitesView({ satellites, missions, onRefresh, onView
   };
 
   const handleDelete = async (id, name) => {
-    if (!window.confirm(`Are you sure you want to delete satellite "${name}"?`)) return;
+    const confirmed = await confirm({
+      title: 'Confirm Delete Satellite',
+      message: `Are you sure you want to delete satellite "${name}"? This action cannot be undone.`,
+      confirmText: 'Delete',
+      variant: 'danger',
+    });
+    if (!confirmed) return;
     try {
       await deleteSatellite(id);
       showToast('Satellite deleted successfully', 'success');
@@ -66,6 +82,15 @@ export default function SatellitesView({ satellites, missions, onRefresh, onView
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const confirmed = await confirm({
+      title: editingSat ? 'Confirm Save Changes' : 'Confirm Save Satellite',
+      message: editingSat
+        ? `Are you sure you want to save changes to satellite "${formData.satellite_name}"?`
+        : `Are you sure you want to save new satellite "${formData.satellite_name}"?`,
+      confirmText: editingSat ? 'Save Changes' : 'Save Satellite',
+      variant: 'success',
+    });
+    if (!confirmed) return;
     try {
       if (editingSat) {
         await updateSatellite(editingSat.satellite_id, formData);
